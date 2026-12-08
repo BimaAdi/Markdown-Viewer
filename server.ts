@@ -6,7 +6,9 @@ import {
 	parseMdtoHtml,
 	resolveImageFile,
 	resolveMarkdownFile,
+	resolveWebFile,
 	showFileManager,
+	webContentTypes,
 } from "./parser";
 
 // make sure the css file embeded during build
@@ -183,6 +185,24 @@ export default {
 			}
 
 			return new Response(Bun.file(imagePath), {
+				status: 200,
+				headers: {
+					"content-type": contentType,
+				},
+			});
+		}
+
+		const webFilePath = resolveWebFile({ pathname });
+		if (webFilePath !== null) {
+			const extension = webFilePath
+				.slice(webFilePath.lastIndexOf(".") + 1)
+				.toLowerCase();
+			const contentType = webContentTypes[extension];
+			if (!existsSync(webFilePath) || contentType === undefined) {
+				return new Response("Not found", { status: 404 });
+			}
+
+			return new Response(Bun.file(webFilePath), {
 				status: 200,
 				headers: {
 					"content-type": contentType,

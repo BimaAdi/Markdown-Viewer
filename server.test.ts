@@ -64,6 +64,9 @@ describe("md-viewer server", () => {
 		expect(response.status).toBe(200);
 		expect(html).toContain('<li><a href="/">../</a></li>');
 		expect(html).toContain('<a href="/data/example.md">example.md</a>');
+		expect(html).toContain('<a href="/data/example.html">example.html</a>');
+		expect(html).toContain('<a href="/data/example.css">example.css</a>');
+		expect(html).toContain('<a href="/data/example.js">example.js</a>');
 		expect(html).toContain('<a href="/data/img/">img/</a>');
 		expect(html).not.toContain(".txt");
 	});
@@ -78,6 +81,31 @@ describe("md-viewer server", () => {
 		const served = new Uint8Array(await response.arrayBuffer());
 		const expected = new Uint8Array(readFileSync(fixtures.imageFile));
 		expect(served).toEqual(expected);
+	});
+
+	test("serves HTML, CSS, and JavaScript files directly", async () => {
+		const cases = [
+			{
+				pathname: "/data/example.html",
+				contentType: "text/html; charset=utf-8",
+			},
+			{ pathname: "/data/example.css", contentType: "text/css; charset=utf-8" },
+			{
+				pathname: "/data/example.js",
+				contentType: "text/javascript; charset=utf-8",
+			},
+		];
+
+		for (const { pathname, contentType } of cases) {
+			const response = await server["/*"](handle(pathname));
+
+			expect(response.status).toBe(200);
+			expect(response.headers.get("content-type")).toBe(contentType);
+			expect(await response.text()).not.toBe("");
+		}
+
+		const htmlResponse = await server["/*"](handle("/data/example.html"));
+		expect(await htmlResponse.text()).toContain("<h1>Direct HTML</h1>");
 	});
 
 	test("missing markdown file returns 404", async () => {

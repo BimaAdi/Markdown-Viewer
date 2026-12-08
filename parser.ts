@@ -133,7 +133,7 @@ export const showFileManager = ({ pathname }: { pathname: string }) => {
 		}
 
 		if (
-			[".md", ".svg", ".png", ".jpg", ".jpeg"].includes(
+			[".md", ".html", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg"].includes(
 				extname(entry.name).toLowerCase(),
 			)
 		) {
@@ -183,9 +183,50 @@ export const resolveImageFile = ({ pathname }: { pathname: string }) => {
 	return resolvedPath;
 };
 
+/**
+ * Map a request pathname to an HTML, CSS, or JavaScript file inside BASE_DIR.
+ * Returns null for unsupported, unsafe, or malformed paths.
+ */
+export const resolveWebFile = ({ pathname }: { pathname: string }) => {
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(pathname);
+	} catch {
+		return null;
+	}
+
+	const trimmed = decoded.replace(/^\/+/, "").replace(/\/+$/, "");
+	const segments = trimmed.split("/");
+	if (
+		trimmed === "" ||
+		segments.some((segment) => segment === ".." || segment.includes("\0"))
+	) {
+		return null;
+	}
+
+	const extension = extname(trimmed).toLowerCase();
+	if (![".html", ".css", ".js"].includes(extension)) {
+		return null;
+	}
+
+	const filePath = join(BASE_DIR, ...segments);
+	const resolvedPath = resolve(filePath);
+	if (!resolvedPath.startsWith(resolve(BASE_DIR) + sep)) {
+		return null;
+	}
+
+	return resolvedPath;
+};
+
 export const imageContentTypes: Record<string, string> = {
 	jpg: "image/jpeg",
 	jpeg: "image/jpeg",
 	png: "image/png",
 	svg: "image/svg+xml",
+};
+
+export const webContentTypes: Record<string, string> = {
+	html: "text/html; charset=utf-8",
+	css: "text/css; charset=utf-8",
+	js: "text/javascript; charset=utf-8",
 };
